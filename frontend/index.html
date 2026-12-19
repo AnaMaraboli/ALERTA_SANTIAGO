@@ -17,7 +17,7 @@
       <p class="eyebrow">PREVENCIÓN PEATONAL</p>
       <h1>ALERTA SANTIAGO</h1>
     </div>
-    <span class="status-pill">MVP 0.1</span>
+    <span class="status-pill">MVP 0.2</span>
   </header>
 
   <main>
@@ -68,10 +68,17 @@
         </div>
         <input id="entry-toggle" type="checkbox" checked aria-label="Activar aviso al ingresar">
       </div>
+      <div class="switch-row sound-row">
+        <div>
+          <strong>Alarma sonora</strong>
+          <small id="sound-status">Desactivada hasta que la habilites</small>
+        </div>
+        <button id="sound-btn" class="primary-btn" type="button">Activar sonido</button>
+      </div>
       <div id="alert-box" class="alert-box neutral" role="status" aria-live="polite">
         Activa «Mi ubicación» para probar las funciones GPS. Se requiere permiso de ubicación.
       </div>
-      <p class="fine-print">Las alertas GPS funcionan mientras esta página permanece abierta. El navegador puede suspender la ubicación en segundo plano.</p>
+      <p class="fine-print">Las alertas GPS funcionan mientras esta página permanece abierta. El navegador puede suspender la ubicación en segundo plano. El sonido también depende del volumen y de los permisos del dispositivo.</p>
     </section>
 
     <section class="panel" aria-labelledby="data-title">
@@ -80,7 +87,7 @@
       <p class="body-copy">Todavía no se han incorporado estadísticas delictuales. Antes de publicar niveles reales, documentaremos la fuente, período, unidad territorial, tipo de delito y limitaciones de cada conjunto de datos.</p>
       <div class="data-meta">
         <span>Datos territoriales: <strong>no disponibles</strong></span>
-        <span>Última actualización: <strong>prototipo inicial</strong></span>
+        <span>Última actualización: <strong>prototipo de prueba</strong></span>
       </div>
     </section>
   </main>

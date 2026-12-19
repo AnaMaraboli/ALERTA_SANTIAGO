@@ -24,12 +24,15 @@ let watchId = null;
 let previousStates = new Map();
 let audioContext = null;
 let soundEnabled = false;
+let alarmInterval = null;
+let alarmActive = false;
 const alertBox = document.getElementById("alert-box");
 const gpsStatus = document.getElementById("gps-status");
 const distanceInput = document.getElementById("distance");
 const distanceValue = document.getElementById("distance-value");
 const soundButton = document.getElementById("sound-btn");
 const soundStatus = document.getElementById("sound-status");
+const alarmStopButton = document.getElementById("alarm-stop-btn");
 distanceInput.addEventListener("input",()=>distanceValue.value=distanceInput.value+" m");
 
 function setAlert(message,type="neutral"){
@@ -60,9 +63,25 @@ function playApproachAlert(){
 function playEntryAlarm(){
   playTones([[660,0,0.22],[880,0.28,0.22],[660,0.56,0.22],[880,0.84,0.32]]);
 }
+function stopEntryAlarm(){
+  if(alarmInterval!==null){clearInterval(alarmInterval);alarmInterval=null;}
+  alarmActive=false;
+  alarmStopButton.hidden=true;
+  if(soundEnabled) soundStatus.textContent="Activada";
+}
+function startEntryAlarm(){
+  if(!soundEnabled || !audioContext || alarmActive) return;
+  alarmActive=true;
+  alarmStopButton.hidden=false;
+  soundStatus.textContent="ALARMA ACTIVA · pulsa Desactivar alarma";
+  playEntryAlarm();
+  alarmInterval=window.setInterval(playEntryAlarm,1500);
+}
+alarmStopButton.addEventListener("click",stopEntryAlarm);
 soundButton.addEventListener("click",async()=>{
   try{
     if(soundEnabled){
+      stopEntryAlarm();
       soundEnabled=false;
       soundButton.textContent="Activar sonido";
       soundStatus.textContent="Desactivada";
@@ -102,7 +121,7 @@ function evaluatePosition(lat,lng){
     if(state!==old){
       if(inside && old!=="inside" && document.getElementById("entry-toggle").checked){
         setAlert("Has ingresado en "+zone.name+". Es una zona ficticia de demostración, no un indicador real de peligro.","danger");
-        playEntryAlarm();
+        startEntryAlarm();
       }else if(approaching && old==="outside" && document.getElementById("approach-toggle").checked){
         setAlert("Te aproximas a "+zone.name+". Perímetro ficticio de prueba; no representa riesgo real.","warning");
         playApproachAlert();

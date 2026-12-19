@@ -1,4 +1,4 @@
-/* ALERTA SANTIAGO - MVP 0.1
+/* ALERTA SANTIAGO - MVP 0.2
    Las zonas son ficticias. No representan riesgo delictual real. */
 const map = L.map("map").setView([-33.4489, -70.6693], 12);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -22,16 +22,68 @@ const zoneLayers = demoZones.map(zone => {
 let userMarker = null;
 let watchId = null;
 let previousStates = new Map();
+let audioContext = null;
+let soundEnabled = false;
 const alertBox = document.getElementById("alert-box");
 const gpsStatus = document.getElementById("gps-status");
 const distanceInput = document.getElementById("distance");
 const distanceValue = document.getElementById("distance-value");
+const soundButton = document.getElementById("sound-btn");
+const soundStatus = document.getElementById("sound-status");
 distanceInput.addEventListener("input",()=>distanceValue.value=distanceInput.value+" m");
 
 function setAlert(message,type="neutral"){
   alertBox.className="alert-box "+type;
   alertBox.textContent=message;
 }
+function playTones(notes){
+  if(!soundEnabled || !audioContext) return;
+  const start=audioContext.currentTime;
+  notes.forEach(([frequency,offset,duration])=>{
+    const oscillator=audioContext.createOscillator();
+    const gain=audioContext.createGain();
+    oscillator.type="sine";
+    oscillator.frequency.setValueAtTime(frequency,start+offset);
+    gain.gain.setValueAtTime(0.0001,start+offset);
+    gain.gain.exponentialRampToValueAtTime(0.22,start+offset+0.025);
+    gain.gain.setValueAtTime(0.22,start+offset+duration-0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001,start+offset+duration);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(start+offset);
+    oscillator.stop(start+offset+duration);
+  });
+}
+function playApproachAlert(){
+  playTones([[880,0,0.16],[880,0.25,0.16]]);
+}
+function playEntryAlarm(){
+  playTones([[660,0,0.22],[880,0.28,0.22],[660,0.56,0.22],[880,0.84,0.32]]);
+}
+soundButton.addEventListener("click",async()=>{
+  try{
+    if(soundEnabled){
+      soundEnabled=false;
+      soundButton.textContent="Activar sonido";
+      soundStatus.textContent="Desactivada";
+      return;
+    }
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContextClass){
+      soundStatus.textContent="Este navegador no admite audio web";
+      return;
+    }
+    audioContext=audioContext||new AudioContextClass();
+    await audioContext.resume();
+    soundEnabled=true;
+    soundButton.textContent="Silenciar sonido";
+    soundStatus.textContent="Activada · prueba de sonido";
+    playApproachAlert();
+  }catch(error){
+    soundEnabled=false;
+    soundStatus.textContent="No se pudo activar el sonido";
+  }
+});
 function distanceMeters(aLat,aLng,bLat,bLng){
   const R=6371000,rad=x=>x*Math.PI/180;
   const dLat=rad(bLat-aLat),dLng=rad(bLng-aLng);
@@ -50,8 +102,10 @@ function evaluatePosition(lat,lng){
     if(state!==old){
       if(inside && old!=="inside" && document.getElementById("entry-toggle").checked){
         setAlert("Has ingresado en "+zone.name+". Es una zona ficticia de demostración, no un indicador real de peligro.","danger");
+        playEntryAlarm();
       }else if(approaching && old==="outside" && document.getElementById("approach-toggle").checked){
         setAlert("Te aproximas a "+zone.name+". Perímetro ficticio de prueba; no representa riesgo real.","warning");
+        playApproachAlert();
       }
       previousStates.set(zone.name,state);
     }
